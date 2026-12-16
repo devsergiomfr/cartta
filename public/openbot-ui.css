@@ -179,3 +179,11 @@ html[data-theme="dark"] .reader-toolbar{background:#181818}
 .undo-send{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:130;display:flex;gap:16px;align-items:center;padding:10px 14px;border:1px solid var(--openbot-border-strong);background:var(--openbot-bg-surface-raised);border-radius:10px;box-shadow:0 8px 24px #0005}.app-rail .rail-bottom{margin-top:auto;flex:none}
 
 .ai-result{width:100%;min-height:140px;resize:vertical;white-space:pre-wrap}.compose-header #draftStatus{font-size:10px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.compose-footer{flex-wrap:wrap}.compose-footer button{flex:none}@media(max-width:480px){.compose-footer{gap:4px}.compose-footer .icon-btn{width:25px;height:25px}.compose-header #draftStatus{max-width:90px}}
+
+/* Original Cartta brand, shared with the README. */
+.brand-mark{width:34px;height:30px;flex:none}.brand-mark img{width:100%;height:100%;object-fit:contain}.login-mark{width:88px;height:66px;flex:none}.login-mark img{object-fit:contain}.rail-logo img{width:32px;height:28px;object-fit:contain}
+
+.brand{height:36px;align-items:center}.brand-mark{width:32px;height:32px;display:grid;place-items:center}.brand-mark img,.rail-logo img{width:28px;height:28px;object-fit:contain}.brand-name{line-height:24px;align-self:center}.rail-btn.rail-logo{padding:0;place-items:center}.sidebar{padding-top:7px}@media(max-width:550px){.brand-mark{width:28px;height:28px}.sidebar{padding-top:6px}}
+
+/* Single brand mark on desktop; retain it on compact mobile navigation. */
+.sidebar .brand-mark{display:none}.sidebar .brand{padding-left:8px;gap:6px}.sidebar .brand-name{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-size:22px;font-weight:700;letter-spacing:-.8px;line-height:28px}.rail-btn.rail-logo img{width:28px;height:28px;display:block;object-fit:contain;margin:0;transform:none}@media(max-width:550px){.sidebar .brand{padding:0}.sidebar .brand-mark{display:grid}}
