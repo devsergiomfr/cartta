@@ -11,6 +11,18 @@ npm start
 
 Acesse http://localhost:3077. Informe o e-mail e senha da caixa postal. Para outro provedor, configure MAIL_ALLOWED_HOSTS (lista separada por vírgulas) no ambiente do processo; DEFAULT_IMAP_HOST e DEFAULT_SMTP_HOST podem selecionar os servidores iniciais. O modo local mantém o provedor original como fallback de desenvolvimento. Não são necessárias contas de serviços adicionais.
 
+## Instalação rápida na VPS
+
+Com Docker Engine e Compose v2 já instalados:
+
+~~~bash
+git clone https://github.com/devsergiomfr/cartta.git
+cd cartta
+bash deploy.sh
+~~~
+
+O instalador solicita o domínio, servidores IMAP/SMTP e modo de proxy. Usa Caddy para HTTPS automático se 80/443 estiverem livres; no modo proxy, publica somente em 127.0.0.1:3077 e exige configurar seu proxy HTTPS existente. Não altera DNS, firewall ou proxy de outros sistemas. O arquivo .env não é sobrescrito. Para atualizar, execute git pull --ff-only e bash deploy.sh na mesma pasta. O volume de dados é preservado. Para instalação manual, siga abaixo.
+
 ## Implantar com HTTPS
 
 1. Instale Docker e Docker Compose.

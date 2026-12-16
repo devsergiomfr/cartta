@@ -1,0 +1,5 @@
+# Usar junto de compose.yaml, iniciando apenas o serviço cartta.
+services:
+  cartta:
+    ports:
+      - "127.0.0.1:${CARTTA_BIND_PORT:-3077}:3077"
