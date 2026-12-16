@@ -8,12 +8,22 @@ services:
       HOST: 0.0.0.0
       PORT: 3077
       PUBLIC_ORIGIN: https://${CARTTA_DOMAIN:?Informe CARTTA_DOMAIN no .env}
-      MAIL_ALLOWED_HOSTS: ${MAIL_ALLOWED_HOSTS:-us165-cp.valueserver.com.br}
+      MAIL_ALLOWED_HOSTS: ${MAIL_ALLOWED_HOSTS:?Informe MAIL_ALLOWED_HOSTS no .env}
+      DEFAULT_IMAP_HOST: "${DEFAULT_IMAP_HOST:-}"
+      DEFAULT_SMTP_HOST: "${DEFAULT_SMTP_HOST:-}"
+      CARTTA_SESSION_KEY: "${CARTTA_SESSION_KEY:-}"
       TRUST_PROXY: "1"
     expose:
       - "3077"
     volumes:
       - cartta_data:/app/data
+    mem_limit: 768m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     read_only: true
     tmpfs:
       - /tmp:size=64m

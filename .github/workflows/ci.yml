@@ -1,0 +1,35 @@
+name: Cartta CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: |
+          export CARTTA_DATA_DIR="$RUNNER_TEMP/cartta-ci"
+          npm start > /tmp/cartta-ci.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:3077/api/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3077/api/health
+          npm run test:browser
+      - name: Docker build
+        run: docker build -t cartta-ci .

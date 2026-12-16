@@ -1,59 +1,56 @@
 # Cartta
 
-Webmail SMTP/IMAP, em HTML, CSS e JavaScript com Express, ImapFlow, Nodemailer e MailParser.
+Webmail self-hosted para servidores SMTP e IMAP, com calendário, tarefas e produtividade. Node.js 24, Express, ImapFlow, SQLite e interface responsiva.
 
-## Execução local
+## Executar localmente
 
-Requer Node.js 24 ou superior.
-
-```powershell
+```sh
 npm ci
 npm start
 ```
 
-Acesse http://localhost:3077. Entre com o endereço completo e a senha da caixa postal. Os servidores padrão são us165-cp.valueserver.com.br, IMAP 993/TLS e SMTP 465/TLS.
+Acesse http://localhost:3077. Informe o e-mail e senha da caixa postal. Para outro provedor, configure MAIL_ALLOWED_HOSTS (lista separada por vírgulas) no ambiente do processo; DEFAULT_IMAP_HOST e DEFAULT_SMTP_HOST podem selecionar os servidores iniciais. O modo local mantém o provedor original como fallback de desenvolvimento. Não são necessárias contas de serviços adicionais.
 
-## Implantação HTTPS
+## Implantar com HTTPS
 
-Pré-requisitos: Docker e Docker Compose, domínio com DNS apontado para a máquina, portas TCP 80 e 443 disponíveis e permissão para usar código de terceiros (ver NOTICE.md).
+1. Instale Docker e Docker Compose.
+2. Aponte o DNS do domínio à VPS e verifique as portas 80 e 443.
+3. Copie .env.example para .env e preencha CARTTA_DOMAIN e MAIL_ALLOWED_HOSTS com os servidores autorizados. Nunca publique .env.
+4. Execute docker compose config --quiet e docker compose up -d --build.
+5. Acompanhe docker compose logs -f cartta caddy e teste /api/health e o login real via HTTPS.
 
-1. Copie .env.example para .env e configure CARTTA_DOMAIN com o domínio real, sem protocolo ou porta.
-2. Ajuste MAIL_ALLOWED_HOSTS se for necessário permitir outros servidores de e-mail confiáveis, separados por vírgula.
-3. Execute docker compose config para verificar a configuração.
-4. Execute docker compose up -d --build.
-5. Acompanhe docker compose logs -f cartta caddy e confirme o certificado e o login real via HTTPS.
+O Caddy oferece HTTPS e o Node fica na rede interna. Para usar outro proxy, mantenha a porta Node inacessível publicamente, configure PUBLIC_ORIGIN com a origem HTTPS exata e TRUST_PROXY=1 apenas atrás de um proxy confiável. O Docker limita RAM a 768 MB e rotaciona logs. Ajuste o limite após medir a carga real. Uma única instância é suportada.
 
-O Caddy recebe conexões HTTPS e repassa as solicitações ao Cartta em uma rede interna do Compose; a porta do Node não é publicada. Não exponha o Node diretamente à internet. Se usar outro proxy, configure PUBLIC_ORIGIN com a origem HTTPS exata, preserve o cabeçalho Host e habilite TRUST_PROXY=1 somente atrás de um único proxy confiável que não permita acesso direto ao backend. O modo de produção recusa inicialização sem uma origem HTTPS válida.
+## Recursos da versão 1.1
 
-## Segurança e dados
+- Pool IMAP: até 12 conexões globais, uma por conta autenticada, expiração ociosa de 90s, fila limitada. SSE sinaliza eventos de alterações das caixas selecionadas; polling continua como fallback.
+- Cache de MIME parseado em memória: orçamento de 32 MB estimados, entrada de até 4 MB, TTL de 45s. A cada acesso, valida UIDVALIDITY e consulta metadados atuais. Sem persistir conteúdo das mensagens no cache.
+- Central de anexos: streaming IMAP por parte MIME quando a estrutura, UIDVALIDITY e Message-ID estão disponíveis; leitor tradicional, ZIP e prévias ainda podem processar a mensagem inteira. Limite de 35 MB na leitura e 16 MB de anexos no envio direto.
+- Pesquisa avançada por remetente, destinatário, assunto, intervalo, tamanho, pasta, não lidas e anexos por nome/tipo. A busca por anexos examina até 500 candidatos recentes por pasta e avisa quando truncada. A pesquisa multipasta e a caixa unificada ordenam apenas os lotes carregados.
+- Conversas: agrupamento opcional pelas referências reais das mensagens carregadas (Message-ID, In-Reply-To e Thread-ID, se oferecido); não agrupa apenas pelo assunto.
+- Caixa unificada: leitura em texto, estrela, marcação como lida, download e abertura na conta correspondente para responder. A troca de conta recarrega a interface.
+- Navegação: paleta Ctrl+Shift+K, pesquisa Ctrl+K, menu de contexto, prévia, arrastar mensagens para pastas e arquivos para composição. Autocompletar com contatos salvos e remetentes carregados. Contadores consultados no servidor para até 30 pastas; fallback para contagens carregadas. Otimização visual com content-visibility, não virtualização completa.
+- Agenda, contatos, anexos, tarefas, lembretes, modelos e assinaturas múltiplas. Importação/exportação CSV de contatos salvos e ICS de eventos simples. Eventos recorrentes, TZID e DURATION não são importados. Limite de 100 registros por importação. Calendário independente.
+- Rascunhos automáticos a cada 45 segundos enquanto o editor está aberto. Só substitui o rascunho anterior quando a referência é confirmada; desativa autosave se não puder confirmar o UID ou se houver aviso de substituição. Envio normal e rascunhos respeitam o limite de 16 MB.
+- Fila de envios: cancelamento antes da execução, agendamento até 7 dias, atraso opcional de 5/10/30s para desfazer. Limite de 2 MB de payload codificado por agendamento. Exige credenciais de uma sessão válida no servidor no horário; sem sessão, marca como perdido. Nunca repete automaticamente um envio incerto. Rascunhos originais são preservados no agendamento.
+- Regras de estrela, lida e marcador executadas a cada minuto no servidor enquanto a conta estiver autenticada, inclusive com a aba fechada. Regras não alteram mensagens antigas e não enviam/excluem.
+- Lembretes e notificações do navegador: com aplicativo aberto, autorização do navegador e preferência ativada; não são Web Push. PWA com manifesto e service worker sem cache de e-mails; não oferece leitura offline.
+- IA opcional (OpenAI, chave informada na ação): resumo, revisão e extração de tarefas. O usuário confere o texto e autoriza cada envio ao provedor. Não envia anexos ou senhas de e-mail. A chave da API não é persistida; podem existir custos da API. Não aplica nem envia respostas automaticamente.
 
-- Cookies de sessão HttpOnly, SameSite=Strict e Secure em produção, com duração máxima de oito horas.
-- Credenciais mantidas apenas na memória do processo; reinícios e logout encerram sessões. Contatos, modelos e regras ficam no SQLite, sem armazenamento de senhas.
-- TLS verificado no SMTP e IMAP; servidores permitidos por lista administrativa. Sem credenciais nos arquivos de configuração.
-- Validação de origem, limites de tentativa de login, cabeçalhos de segurança e sanitização de HTML de e-mails.
-- Imagens externas habilitadas por padrão; desative em Configurações → Aparência → Imagens para impedir rastreamento por imagens; fotos Gravatar são opcionais e compartilham um hash do endereço com esse serviço.
-- Anexos com download e prévias de tipos específicos, limite de 16 MB na composição e 35 MB na leitura.
-- Preferências e dimensões de painéis ficam no navegador. A lista é paginada em 50 mensagens por pasta, com rolagem automática e navegação manual. As páginas recentes e corpos de mensagens pequenos ficam temporariamente em memória, sem armazenamento persistente; a pesquisa entre várias pastas utiliza lotes por pasta. A caixa postal permanece no servidor IMAP.
-- A implantação fornecida pressupõe uma única instância, pois sessões estão em memória. Não use múltiplas réplicas sem adaptar a gestão de sessões.
+## Segurança, sessões e dados
 
-## Validação
+- TLS verificado, allowlist de servidores, cookies HttpOnly/SameSite=Strict/Secure em produção, validação de origem, limites de login, requisições e concorrência, HTML de e-mail sanitizado e isolado.
+- Imagens remotas habilitadas por padrão, com opção de bloqueio em Aparência. Desabilite para evitar rastreamento. Gravatar é opcional.
+- Até oito contas autenticadas por sessão, com isolamento por conta. Sessão expira em até oito horas. Por padrão senhas ficam apenas na memória, e o reinício desconecta as contas.
+- Persistência opcional de sessão: gere 32 bytes aleatórios em Base64 (openssl rand -base64 32), configure CARTTA_SESSION_KEY no .env secreto e marque a opção de sessão persistente no login. O banco guarda identificadores de sessão em hash e credenciais cifradas AES-256-GCM. Mantenha a chave fora do banco e do Git; quem possuir a chave e o banco pode decriptar as sessões. O login sem consentimento continua em memória. Rotacionar/remover a chave invalida as sessões persistentes. Após reinício, a sessão é restaurada quando o navegador volta a acessá-la; jobs agendados podem perder o horário se não houver sessão carregada.
+- SQLite no volume cartta_data: tools.sqlite, scheduled.sqlite e scheduled.key; sessions.sqlite só quando habilitado. O payload da fila é cifrado, mas sua chave está no volume, portanto proteja todo o volume. Não exponha o volume por HTTP e não o envie ao Git.
+- Backup diário consistente de tools.sqlite, com retenção de sete snapshots no próprio volume. Execute npm run backup manualmente. Copie backups para um destino externo seguro; isso não substitui backup completo da VPS. A fila e o cofre de sessões não são incluídos nesse backup automático.
+- Não execute docker compose down -v sem intenção de apagar os dados.
 
-npm run check verifica a sintaxe; npm test executa os testes unitários. Para os testes de navegador, mantenha o servidor local ativo, execute npx playwright install chromium e npm run test:browser (ou defina PLAYWRIGHT_CHANNEL=msedge para usar o Edge instalado). Os testes de navegador usam dados fictícios e não enviam e-mails. Em produção, confirme IMAP, SMTP, anexos, certificado, isolamento entre contas, carga e recuperação após reinício com contas de teste autorizadas.
+## Testes
 
-Limitações: não há agrupamento de conversas, notificações push ou filtros globais completos de não lidas/anexos. O nome Cartta é provisoriamente escolhido, sem pesquisa de disponibilidade de marca.
+npm run check, npm test, npm run test:browser (servidor local rodando; npx playwright install chromium). PLAYWRIGHT_CHANNEL=msedge usa o Edge instalado. Os testes de integração e navegador usam provedores/mensagens fictícios, sem envio SMTP real. GitHub Actions verifica sintaxe, testes, auditoria de dependências e build Docker. Valide login, envio, recebimento, regras, certificados, carga e restauração na VPS antes de liberar usuários reais.
 
 ## Licenças
 
-Consulte NOTICE.md antes da distribuição ou uso corporativo. Os componentes próprios e os componentes de terceiros têm condições distintas.
-
-O leitor HTML preserva estilos seguros de newsletters, incluindo regras simples de classe, tag e ID; corrige contraste insuficiente e adapta imagens e dimensões. CSS complexo, scripts e conteúdo ativo não são executados. A fidelidade não é necessariamente idêntica à de todos os clientes de e-mail.
-
-## Ferramentas de produtividade
-
-Contatos salvos, modelos e regras são isolados por conta e persistidos em data/tools.sqlite (ou CARTTA_DATA_DIR). O Compose monta o volume cartta_data em /app/data; preserve e faça backup desse volume. Não contém senhas. A central de anexos e os contatos automáticos examinam a pasta escolhida em lotes de 50 mensagens, com busca sobre resultados carregados. As regras são verificadas quando o Cartta está aberto em uma aba ativa, com sessão válida, a cada minuto; aplicam estrela, lida ou marcador às novas mensagens da caixa de entrada após a criação/edição. Não executam envio nem exclusão. Não há execução contínua das regras com o aplicativo fechado.
-
-## Agenda, tarefas, lembretes e contas
-
-Calendário mensal, tarefas com prioridade e prazo, e lembretes com opção de adiar e-mail são armazenados no mesmo SQLite e isolados por conta. O menu da mensagem permite criar tarefa ou lembrete com referência à mensagem original. O adiamento é local ao Cartta: oculta o e-mail nas listas enquanto o prazo não vence, sem movê-lo ou excluí-lo do IMAP. Lembretes são verificados com a sessão ativa e exibidos no aplicativo; não são notificações push nem funcionam com o aplicativo fechado. O calendário é independente e não sincroniza com Google Calendar/Outlook.
-
-É possível manter até oito contas autenticadas na mesma sessão do navegador, alternar pelo menu da conta e desconectar individualmente. Cada requisição do frontend informa a conta selecionada, e o backend verifica se ela pertence à sessão. As senhas continuam somente em memória; o grupo expira após oito horas a partir do login inicial, e reiniciar o processo desconecta as contas. As ferramentas, assinatura local e marcadores locais são separados por conta. O Cartta não possui caixa unificada; a troca de conta recarrega a interface. Regras continuam sendo executadas para a conta ativa enquanto a página está aberta.
+Consulte NOTICE.md e LICENSE-OpenBot. O projeto contém trechos derivados do OpenBot sob PolyForm Noncommercial 1.0.0; publicação do código não é autorização para uso empresarial/comercial. É necessário obter autorização aplicável ou substituir os trechos por implementação independente. O Cartta não concede licença de uso comercial desses componentes. A marca Cartta ainda não foi verificada.
