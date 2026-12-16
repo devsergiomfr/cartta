@@ -1,0 +1,13 @@
+(()=>{
+const app=document.querySelector('#app'),root=document.documentElement;
+const defaults={sidebar:218,list:330};let saved={...defaults};try{const data=JSON.parse(localStorage.getItem('cartta-layout')||'{}');for(const k of Object.keys(defaults))if(Number.isFinite(data[k]))saved[k]=data[k]}catch{}
+const clamp=(n,min,max)=>Math.min(Math.max(n,min),Math.max(min,max));
+function limits(){return {sidebar:innerWidth<=900?Math.min(280,innerWidth-250):Math.min(340,innerWidth-550),list:Math.min(640,innerWidth-50-current.sidebar-320)}}
+let current={...defaults};
+function apply(){if(innerWidth<=550){root.style.removeProperty('--sidebar-width');root.style.removeProperty('--list-width');return}current.sidebar=clamp(saved.sidebar,150,limits().sidebar);current.list=clamp(saved.list,235,limits().list);root.style.setProperty('--sidebar-width',current.sidebar+'px');root.style.setProperty('--list-width',current.list+'px');for(const k of Object.keys(defaults)){const e=document.querySelector('.resize-'+k);e?.setAttribute('aria-valuenow',String(current[k]));e?.setAttribute('aria-valuemax',String(Math.max(k==='sidebar'?150:235,limits()[k])));}}
+function persist(){try{localStorage.setItem('cartta-layout',JSON.stringify(saved))}catch{}}
+for(const k of Object.keys(defaults)){const el=document.createElement('div');el.className='panel-resizer resize-'+k;el.tabIndex=0;el.setAttribute('role','separator');el.setAttribute('aria-orientation','vertical');el.setAttribute('aria-label',k==='sidebar'?'Redimensionar menu':'Redimensionar lista de e-mails');el.setAttribute('aria-valuemin',k==='sidebar'?'150':'235');app.append(el);
+el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);const start=e.clientX,width=current[k];app.classList.add('resizing');el.classList.add('dragging');const move=ev=>{saved[k]=width+ev.clientX-start;apply();saved[k]=current[k]};const end=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);app.classList.remove('resizing');el.classList.remove('dragging');persist()};el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);});
+el.addEventListener('dblclick',()=>{saved[k]=defaults[k];apply();persist()});el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;e.preventDefault();saved[k]=e.key==='Home'?defaults[k]:current[k]+(e.key==='ArrowLeft'?-12:12);apply();saved[k]=current[k];persist()})}
+window.addEventListener('resize',apply);apply();
+})();

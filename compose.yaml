@@ -1,0 +1,42 @@
+services:
+  cartta:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3077
+      PUBLIC_ORIGIN: https://${CARTTA_DOMAIN:?Informe CARTTA_DOMAIN no .env}
+      MAIL_ALLOWED_HOSTS: ${MAIL_ALLOWED_HOSTS:-us165-cp.valueserver.com.br}
+      TRUST_PROXY: "1"
+    expose:
+      - "3077"
+    volumes:
+      - cartta_data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      CARTTA_DOMAIN: ${CARTTA_DOMAIN:?Informe CARTTA_DOMAIN no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      cartta:
+        condition: service_healthy
+volumes:
+  cartta_data:
+  caddy_data:
+  caddy_config:

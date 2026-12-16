@@ -1,0 +1,4 @@
+{$CARTTA_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy cartta:3077
+}

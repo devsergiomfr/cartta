@@ -1,0 +1,6 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {cleanHtml,fileInfo}=require('../mail-content.cjs');
+const {zipSync,unzipSync}=require('fflate');
+test('HTML removes scripts, handlers, forms and remote image requests by default',()=>{const x=cleanHtml({html:'<script>alert(1)</script><form action="https://example.invalid"><input></form><img src="https://example.invalid/p.png" onerror="alert(1)"><a href="javascript:alert(1)">x</a>',attachments:[]});assert.equal(x.remoteImages,1);assert(!/<script|onerror|<form|javascript:/i.test(x.html));assert(x.html.includes('data-remote-src'));assert(!/\ssrc="https:/.test(x.html))});
+test('CID images and attachment metadata',()=>{const a={cid:'p',contentType:'image/png',size:3,content:Buffer.from('abc'),related:true};const x=cleanHtml({html:'<img src="cid:p">',attachments:[a]});assert(x.html.includes('data:image/png;base64,YWJj'));assert.deepEqual(fileInfo({attachments:[a]}),[]);assert.equal(fileInfo({attachments:[{filename:'test.pdf',size:1024,contentType:'application/pdf'}]})[0].preview,'pdf')});
+test('ZIP round trip',()=>{assert.equal(Buffer.from(unzipSync(zipSync({'a.txt':Buffer.from('test')}))['a.txt']).toString(),'test')});
