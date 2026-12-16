@@ -5,8 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/unit.cjs tests/productivity-unit.cjs tests/organizer-unit.cjs tests/runtime-unit.cjs tests/advanced-unit.cjs",
-    "check": "node --check server.js && node --check mail-content.cjs && node --check email-styles.cjs && node --check public/app.js && node --check public/live.js && node --check public/layout.js && node --check productivity.cjs && node --check mail-runtime.cjs && node --check backup.cjs && node --check public/sw.js && node --check public/pwa.js && node --check scheduled.cjs && node --check assistant.cjs && node --check session-vault.cjs",
+    "test": "node --test tests/unit.cjs tests/productivity-unit.cjs tests/organizer-unit.cjs tests/runtime-unit.cjs tests/advanced-unit.cjs tests/security-unit.cjs",
+    "check": "node --check server.js && node --check mail-content.cjs && node --check email-styles.cjs && node --check public/app.js && node --check public/live.js && node --check public/layout.js && node --check productivity.cjs && node --check mail-runtime.cjs && node --check backup.cjs && node --check public/sw.js && node --check public/pwa.js && node --check scheduled.cjs && node --check assistant.cjs && node --check session-vault.cjs && node --check security.cjs",
     "test:browser": "node tests/login.cjs && node tests/mail.cjs && node tests/media.cjs && node tests/layout.cjs && node tests/loading.cjs && node tests/pagination.cjs && node tests/reader.cjs && node tests/productivity-browser.cjs && node tests/organizer-browser.cjs && node tests/advanced-browser.cjs",
     "backup": "node backup.cjs"
   },

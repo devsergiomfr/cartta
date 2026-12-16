@@ -23,8 +23,12 @@ if [[ ! -f .env ]]; then
   if [[ "$mode" == caddy ]] && command -v ss >/dev/null && [[ -n "$(ss -H -ltn '( sport = :80 or sport = :443 )')" ]]; then
     echo "Porta 80 ou 443 ocupada. Execute novamente e escolha o modo 2."; exit 1
   fi
+  echo "Para piloto privado, informe os e-mails autorizados, separados por vírgula."
+  echo "Digite todos somente se quiser permitir qualquer conta do servidor de e-mail autorizado."
+  read -r -p "E-mails permitidos: " allowed
+  if [[ "$allowed" == todos ]]; then allowed=""; elif [[ ! "$allowed" =~ ^[a-zA-Z0-9._%+@,-]+$ || "$allowed" != *@* ]]; then echo "Informe e-mails separados por vírgula, sem espaços."; exit 1; fi
   umask 077
-  ( set -o noclobber; printf 'CARTTA_DOMAIN=%s\nMAIL_ALLOWED_HOSTS=%s,%s\nDEFAULT_IMAP_HOST=%s\nDEFAULT_SMTP_HOST=%s\nCARTTA_SESSION_KEY=\nCARTTA_PROXY_MODE=%s\nCARTTA_BIND_PORT=3077\n' "$domain" "$imap" "$smtp" "$imap" "$smtp" "$mode" > .env )
+  ( set -o noclobber; printf 'CARTTA_DOMAIN=%s\nMAIL_ALLOWED_HOSTS=%s,%s\nDEFAULT_IMAP_HOST=%s\nDEFAULT_SMTP_HOST=%s\nCARTTA_SESSION_KEY=\nCARTTA_PROXY_MODE=%s\nCARTTA_BIND_PORT=3077\nCARTTA_ALLOWED_EMAILS=%s\n' "$domain" "$imap" "$smtp" "$imap" "$smtp" "$mode" "$allowed" > .env )
   echo "Configuração criada em .env."
 else
   echo "Usando .env existente, sem sobrescrever."

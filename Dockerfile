@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3077
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
-COPY --chown=node:node server.js mail-content.cjs email-styles.cjs productivity.cjs mail-runtime.cjs backup.cjs scheduled.cjs assistant.cjs session-vault.cjs ./
+COPY --chown=node:node server.js mail-content.cjs email-styles.cjs productivity.cjs mail-runtime.cjs backup.cjs scheduled.cjs assistant.cjs session-vault.cjs security.cjs ./
 COPY --chown=node:node public ./public
 COPY --chown=node:node NOTICE.md LICENSE-OpenBot ./
 RUN mkdir -p /app/data && chown node:node /app/data
