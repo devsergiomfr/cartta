@@ -1,72 +1,168 @@
+<div align="center">
+
+<img src="docs/images/logo.webp" alt="Símbolo do Cartta" width="100" />
+
 # Cartta
 
-Webmail self-hosted para servidores SMTP e IMAP, com calendário, tarefas e produtividade. Node.js 24, Express, ImapFlow, SQLite e interface responsiva.
+**Seu e-mail, suas contas e sua rotina em um só lugar.**
 
-## Executar localmente
+Webmail self-hosted com interface moderna, suporte a IMAP e SMTP e ferramentas de produtividade integradas.
 
-```sh
+[Instalação](#instalação) · [Recursos](#recursos) · [Galeria](#galeria) · [Documentação](docs/guia.md) · [Segurança](SECURITY.md)
+
+[![CI](https://github.com/devsergiomfr/cartta/actions/workflows/ci.yml/badge.svg)](https://github.com/devsergiomfr/cartta/actions/workflows/ci.yml)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
+
+</div>
+
+![Caixa de entrada e conversas agrupadas no Cartta](docs/images/inbox.png)
+
+*Capturas da interface real com contas, mensagens e compromissos fictícios. Nenhuma caixa postal pessoal foi utilizada.*
+
+## Por que Cartta?
+
+O Cartta é um cliente de e-mail para quem prefere hospedar a própria interface e continuar usando o servidor de correio existente. Não é necessário migrar as caixas postais: as mensagens são consultadas via IMAP e enviadas via SMTP. Contatos, tarefas, compromissos e regras ficam no SQLite local.
+
+## Recursos
+
+| E-mail | Produtividade |
+| --- | --- |
+| Múltiplas contas e caixa unificada | Calendário mensal |
+| Conversas agrupadas nos resultados carregados | Tarefas vinculadas a mensagens |
+| Busca avançada e filtros | Lembretes e adiamento de e-mails |
+| Pastas, marcadores e estrelas | Contatos e importação/exportação |
+| Rascunhos automáticos e assinaturas | Modelos de resposta e regras automáticas |
+| Central de anexos | Envios agendados e cancelamento |
+| Desfazer envio com atraso opcional | Assistente de IA opcional |
+
+A interface oferece temas claro e escuro, painéis redimensionáveis, menus translúcidos, atalhos de teclado e instalação como PWA em navegadores compatíveis.
+
+## Galeria
+
+### Caixa unificada
+
+Reúna as caixas de entrada das contas conectadas, sem precisar alternar entre elas para consultar as mensagens.
+
+![Caixa unificada com contas fictícias](docs/images/unified.png)
+
+### Calendário
+
+Organize compromissos, horários e locais no calendário integrado.
+
+![Calendário do Cartta com eventos fictícios](docs/images/calendar.png)
+
+<table>
+  <tr>
+    <th width="50%">Tarefas</th>
+    <th width="50%">Envios agendados</th>
+  </tr>
+  <tr>
+    <td><a href="docs/images/tasks.png"><img src="docs/images/tasks.png" alt="Tarefas com prazos e prioridades" width="100%" /></a></td>
+    <td><a href="docs/images/scheduled.png"><img src="docs/images/scheduled.png" alt="Fila de envios agendados" width="100%" /></a></td>
+  </tr>
+  <tr>
+    <td>Transforme mensagens em pendências, com prioridade e prazo.</td>
+    <td>Programe o envio e acompanhe o histórico enquanto houver sessão válida.</td>
+  </tr>
+</table>
+
+## Instalação
+
+### Docker (recomendado)
+
+Requisitos: Linux, Docker Engine, Docker Compose v2 e um endereço DNS com HTTPS configurável.
+
+```bash
+git clone https://github.com/devsergiomfr/cartta.git
+cd cartta
+bash deploy.sh
+```
+
+O instalador solicita o domínio, servidores IMAP/SMTP, endereços autorizados e modo de proxy. Escolha Caddy para HTTPS automático, caso as portas 80/443 estejam livres, ou o modo de proxy existente para integrar a uma infraestrutura já configurada.
+
+O endereço precisa resolver para sua VPS. Para testes, pode ser usado um serviço de DNS baseado em IP, como sslip.io, desde que o proxy e o certificado HTTPS funcionem corretamente.
+
+> Antes de disponibilizar a instância, revise a lista de e-mails autorizados, a configuração do proxy e as condições de licença abaixo. Não exponha diretamente a porta 3077 à internet.
+
+### Desenvolvimento local
+
+Requisitos: Node.js 24 e npm.
+
+```bash
 npm ci
 npm start
 ```
 
-Acesse http://localhost:3077. Informe o e-mail e senha da caixa postal. Para outro provedor, configure MAIL_ALLOWED_HOSTS (lista separada por vírgulas) no ambiente do processo; DEFAULT_IMAP_HOST e DEFAULT_SMTP_HOST podem selecionar os servidores iniciais. O modo local mantém o provedor original como fallback de desenvolvimento. Não são necessárias contas de serviços adicionais.
+Abra [http://localhost:3077](http://localhost:3077). Configure os servidores autorizados pelo ambiente `MAIL_ALLOWED_HOSTS`; consulte [.env.example](.env.example) e o [guia detalhado](docs/guia.md).
 
-## Instalação rápida na VPS
+### Atualizar uma instalação
 
-Com Docker Engine e Compose v2 já instalados:
-
-~~~bash
-git clone https://github.com/devsergiomfr/cartta.git
+```bash
 cd cartta
+git pull --ff-only
 bash deploy.sh
-~~~
+```
 
-O instalador solicita o domínio, servidores IMAP/SMTP e modo de proxy. Usa Caddy para HTTPS automático se 80/443 estiverem livres; no modo proxy, publica somente em 127.0.0.1:3077 e exige configurar seu proxy HTTPS existente. Não altera DNS, firewall ou proxy de outros sistemas. O arquivo .env não é sobrescrito. Para atualizar, execute git pull --ff-only e bash deploy.sh na mesma pasta. O volume de dados é preservado. Para instalação manual, siga abaixo.
+O instalador preserva o arquivo `.env` e os volumes existentes. Não use `docker compose down -v` se quiser manter os dados.
 
-## Implantar com HTTPS
+## Arquitetura
 
-1. Instale Docker e Docker Compose.
-2. Aponte o DNS do domínio à VPS e verifique as portas 80 e 443.
-3. Copie .env.example para .env e preencha CARTTA_DOMAIN e MAIL_ALLOWED_HOSTS com os servidores autorizados. Nunca publique .env.
-4. Execute docker compose config --quiet e docker compose up -d --build.
-5. Acompanhe docker compose logs -f cartta caddy e teste /api/health e o login real via HTTPS.
+```mermaid
+flowchart LR
+    B[Navegador] -->|HTTPS| P[Caddy ou proxy existente]
+    P --> A[Cartta / Node.js]
+    A -->|IMAP| M[Servidor de correio]
+    A -->|SMTP| M
+    A --> D[(SQLite)]
+```
 
-O Caddy oferece HTTPS e o Node fica na rede interna. Para usar outro proxy, mantenha a porta Node inacessível publicamente, configure PUBLIC_ORIGIN com a origem HTTPS exata e TRUST_PROXY=1 apenas atrás de um proxy confiável. O Docker limita RAM a 768 MB e rotaciona logs. Ajuste o limite após medir a carga real. Uma única instância é suportada.
+O Cartta usa Express, ImapFlow, Nodemailer e SQLite. O backend mantém um pool de conexões IMAP, cache limitado em memória e uma fila de operações. Não exige Redis, PostgreSQL ou serviços pagos adicionais. A integração opcional de IA utiliza API externa e pode gerar custos.
 
-## Recursos da versão 1.1
+## Privacidade e segurança
 
-- Pool IMAP: até 12 conexões globais, uma por conta autenticada, expiração ociosa de 90s, fila limitada. SSE sinaliza eventos de alterações das caixas selecionadas; polling continua como fallback.
-- Cache de MIME parseado em memória: orçamento de 32 MB estimados, entrada de até 4 MB, TTL de 45s. A cada acesso, valida UIDVALIDITY e consulta metadados atuais. Sem persistir conteúdo das mensagens no cache.
-- Central de anexos: streaming IMAP por parte MIME quando a estrutura, UIDVALIDITY e Message-ID estão disponíveis; leitor tradicional, ZIP e prévias ainda podem processar a mensagem inteira. Limite de 35 MB na leitura e 16 MB de anexos no envio direto.
-- Pesquisa avançada por remetente, destinatário, assunto, intervalo, tamanho, pasta, não lidas e anexos por nome/tipo. A busca por anexos examina até 500 candidatos recentes por pasta e avisa quando truncada. A pesquisa multipasta e a caixa unificada ordenam apenas os lotes carregados.
-- Conversas: agrupamento opcional pelas referências reais das mensagens carregadas (Message-ID, In-Reply-To e Thread-ID, se oferecido); não agrupa apenas pelo assunto.
-- Caixa unificada: leitura em texto, estrela, marcação como lida, download e abertura na conta correspondente para responder. A troca de conta recarrega a interface.
-- Navegação: paleta Ctrl+Shift+K, pesquisa Ctrl+K, menu de contexto, prévia, arrastar mensagens para pastas e arquivos para composição. Autocompletar com contatos salvos e remetentes carregados. Contadores consultados no servidor para até 30 pastas; fallback para contagens carregadas. Otimização visual com content-visibility, não virtualização completa.
-- Agenda, contatos, anexos, tarefas, lembretes, modelos e assinaturas múltiplas. Importação/exportação CSV de contatos salvos e ICS de eventos simples. Eventos recorrentes, TZID e DURATION não são importados. Limite de 100 registros por importação. Calendário independente.
-- Rascunhos automáticos a cada 45 segundos enquanto o editor está aberto. Só substitui o rascunho anterior quando a referência é confirmada; desativa autosave se não puder confirmar o UID ou se houver aviso de substituição. Envio normal e rascunhos respeitam o limite de 16 MB.
-- Fila de envios: cancelamento antes da execução, agendamento até 7 dias, atraso opcional de 5/10/30s para desfazer. Limite de 2 MB de payload codificado por agendamento. Exige credenciais de uma sessão válida no servidor no horário; sem sessão, marca como perdido. Nunca repete automaticamente um envio incerto. Rascunhos originais são preservados no agendamento.
-- Regras de estrela, lida e marcador executadas a cada minuto no servidor enquanto a conta estiver autenticada, inclusive com a aba fechada. Regras não alteram mensagens antigas e não enviam/excluem.
-- Lembretes e notificações do navegador: com aplicativo aberto, autorização do navegador e preferência ativada; não são Web Push. PWA com manifesto e service worker sem cache de e-mails; não oferece leitura offline.
-- IA opcional (OpenAI, chave informada na ação): resumo, revisão e extração de tarefas. O usuário confere o texto e autoriza cada envio ao provedor. Não envia anexos ou senhas de e-mail. A chave da API não é persistida; podem existir custos da API. Não aplica nem envia respostas automaticamente.
+- Isolamento de dados por conta e autenticação no servidor de e-mail.
+- Limites de requisições por IP e conta, proteção contra tentativas repetidas de login e limites de envio.
+- Cookies de sessão protegidos, validação de origem e HTML de mensagens sanitizado.
+- Bloqueio inicial de imagens remotas para novos usuários.
+- Senhas somente em memória por padrão; persistência criptografada opcional.
+- Restrição de acesso por endereços ou domínios autorizados.
 
-## Segurança, sessões e dados
+Essas medidas foram testadas com provedores simulados. Não constituem auditoria independente nem garantia de segurança absoluta. Antes de uso real, valide HTTPS, firewall, proxy e permissões. Consulte [SECURITY.md](SECURITY.md) e o [guia de implantação](docs/guia.md).
 
-- TLS verificado, allowlist de servidores, cookies HttpOnly/SameSite=Strict/Secure em produção, validação de origem, limites de login, requisições e concorrência, HTML de e-mail sanitizado e isolado.
-- Imagens remotas bloqueadas por padrão em novas instalações. É possível permitir uma mensagem ou habilitar em Aparência. Preferências já configuradas são mantidas. Gravatar é opcional.
-- Até oito contas autenticadas por sessão, com isolamento por conta. Sessão expira em até oito horas. Por padrão senhas ficam apenas na memória, e o reinício desconecta as contas.
-- Persistência opcional de sessão: gere 32 bytes aleatórios em Base64 (openssl rand -base64 32), configure CARTTA_SESSION_KEY no .env secreto e marque a opção de sessão persistente no login. O banco guarda identificadores de sessão em hash e credenciais cifradas AES-256-GCM. Mantenha a chave fora do banco e do Git; quem possuir a chave e o banco pode decriptar as sessões. O login sem consentimento continua em memória. Rotacionar/remover a chave invalida as sessões persistentes. Após reinício, a sessão é restaurada quando o navegador volta a acessá-la; jobs agendados podem perder o horário se não houver sessão carregada.
-- SQLite no volume cartta_data: tools.sqlite, scheduled.sqlite e scheduled.key; sessions.sqlite só quando habilitado. O payload da fila é cifrado, mas sua chave está no volume, portanto proteja todo o volume. Não exponha o volume por HTTP e não o envie ao Git.
-- Backup diário consistente de tools.sqlite, com retenção de sete snapshots no próprio volume. Execute npm run backup manualmente. Copie backups para um destino externo seguro; isso não substitui backup completo da VPS. A fila e o cofre de sessões não são incluídos nesse backup automático.
-- Não execute docker compose down -v sem intenção de apagar os dados.
+## Limitações atuais
 
-## Testes
+- Os envios agendados dependem de uma sessão autenticada válida no horário programado.
+- A caixa unificada e o agrupamento de conversas abrangem lotes carregados, não todo o histórico.
+- O calendário é local; não sincroniza com Google Calendar ou Outlook.
+- Notificações e lembretes no navegador exigem o aplicativo aberto; não são Web Push.
+- A PWA não oferece leitura de mensagens offline.
 
-npm run check, npm test, npm run test:browser (servidor local rodando; npx playwright install chromium). PLAYWRIGHT_CHANNEL=msedge usa o Edge instalado. Os testes de integração e navegador usam provedores/mensagens fictícios, sem envio SMTP real. GitHub Actions verifica sintaxe, testes, auditoria de dependências e build Docker. Valide login, envio, recebimento, regras, certificados, carga e restauração na VPS antes de liberar usuários reais.
+## Desenvolvimento e testes
 
-## Licenças
+```bash
+npm run check
+npm test
+npx playwright install chromium
+npm run test:browser
+```
 
-Consulte NOTICE.md e LICENSE-OpenBot. O projeto contém trechos derivados do OpenBot sob PolyForm Noncommercial 1.0.0; publicação do código não é autorização para uso empresarial/comercial. É necessário obter autorização aplicável ou substituir os trechos por implementação independente. O Cartta não concede licença de uso comercial desses componentes. A marca Cartta ainda não foi verificada.
+Os testes de navegador precisam do servidor local em execução. O CI verifica código, testes, dependências e build Docker. Os testes usam dados simulados e não enviam e-mails reais.
 
-## Piloto com colegas: segurança
+## Documentação
 
-Antes de publicar, configure CARTTA_ALLOWED_EMAILS no .env (endereços separados por vírgula) ou CARTTA_ALLOWED_DOMAINS (domínios separados por vírgula). Se ambos estiverem vazios, qualquer conta que autentique no servidor de e-mail permitido pode entrar. O instalador novo pergunta a lista de e-mails. Configure o proxy HTTPS para sobrescrever X-Forwarded-For com o IP do cliente imediato, preservar Host, e impedir acesso direto ao backend; confie somente no proxy controlado. Não exponha a porta 3077 na internet. Mantenha CARTTA_SESSION_KEY vazia para o piloto. Os limites fixos em memória são por minuto: IP 600, anônimo 120, conta 240, mutações 90, operações pesadas 60, pesquisa avançada/textual 30; login 20/IP e 6/endereço; envio 12/minuto, 100/hora e 200 destinatários/hora, até 30 por mensagem. Limites retornam HTTP 429, Retry-After. Concorrência e SSE têm limites independentes. Esses controles são de instância única, reiniciam com o processo e não substituem proteção de borda contra DDoS. Preferências de identidade e assinaturas locais não são mantidas em localStorage; assinaturas persistentes podem ser cadastradas na ferramenta Assinaturas. Antes do teste corporativo, obtenha autorização da empresa e resolva licença dos componentes de terceiros.
+- [Guia completo: instalação, configuração, recursos e limites](docs/guia.md)
+- [Variáveis de ambiente](.env.example)
+- [Política e recomendações de segurança](SECURITY.md)
+- [Avisos de terceiros](NOTICE.md)
+
+## Licença
+
+O código está disponível para consulta. O Cartta contém trechos derivados do OpenBot sob [PolyForm Noncommercial 1.0.0](LICENSE-OpenBot). A publicação do repositório não implica autorização de uso comercial ou empresarial desses componentes; é necessário obter autorização aplicável ou substituí-los por implementação independente. Consulte [NOTICE.md](NOTICE.md).
+
+---
+
+<div align="center">
+  Cartta · Webmail self-hosted
+</div>
